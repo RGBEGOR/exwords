@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Вставь пропущенные слова — интерактив</title>
+<style>
+  :root{
+    --bg: #0f1220;           /* тёмный фон */
+    --card: #171a2b;
+    --text: #e9ecf1;
+    --muted:#a6b0c2;
+    --accent:#7aa2ff;        /* синий для заголовка/акцентов */
+    --marker:#fff3a6;        /* цвет «текстовыделителя» */
+    --underline:#0fd6b8;     /* цвет подчёркивания ответа */
+    --shadow: 0 10px 30px rgba(0,0,0,.25);
+  }
+  * { box-sizing: border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, "Inter", "SF Pro", sans-serif;
+    background: radial-gradient(1200px 600px at 20% -10%, #1a1f36 0%, var(--bg) 60%) fixed;
+    color:var(--text);
+    line-height:1.55;
+  }
+  .wrap{
+    max-width:min(1100px, 92vw);
+    margin: clamp(24px, 4vw, 40px) auto;
+    padding: clamp(18px, 3vw, 28px);
+    background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.0));
+    border: 1px solid rgba(255,255,255,.06);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+  }
+  h1{
+    margin: 0 0 8px;
+    font-weight: 800;
+    letter-spacing:.2px;
+    font-size: clamp(22px, 3.6vw, 34px);
+    color: var(--text);
+    display:flex; gap:.5em; align-items:center; flex-wrap:wrap;
+  }
+  h1 .emoji { filter: drop-shadow(0 4px 8px rgba(0,0,0,.25)); }
+  .subtitle{
+    margin: 0 0 22px;
+    color: var(--muted);
+    font-size: clamp(14px, 2.4vw, 16px);
+  }
+
+  .card{
+    background: var(--card);
+    border:1px solid rgba(255,255,255,.05);
+    border-radius:16px;
+    padding: clamp(14px, 3vw, 22px);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .controls{
+    display:flex; gap:10px; flex-wrap:wrap;
+    margin: 14px 0 6px;
+  }
+  button{
+    appearance:none; border:none;
+    background: #1f2440;
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0,0,0,.25);
+    transition: transform .12s ease, background .2s ease, opacity .2s ease;
+  }
+  button:hover{ transform: translateY(-1px); background:#232a4d; }
+  button:active{ transform: translateY(0); }
+
+  /* Появление абзацев */
+  .para{
+    opacity:0; transform: translateY(10px);
+    transition: opacity .5s ease, transform .5s ease;
+    margin: 12px 0;
+    font-size: clamp(15px, 2.6vw, 18px);
+  }
+  .para.show{ opacity:1; transform: translateY(0); }
+
+  /* Пропуск: показ «пустоты» */
+  .blank{
+    white-space: nowrap;
+    display:inline-block;
+    position:relative;
+    padding: 0 .12em;
+    color: #93a1be; /* приглушённый цвет «пропуска» */
+  }
+  .blank::after{               /* рисуем «_____» гибко */
+    content: "____________";
+    letter-spacing: .05em;
+    opacity:.65;
+  }
+
+  /* Заполнение ответом + эффекты */
+  .blank.filled{
+    color: #0b1126;            /* тёмный текст поверх маркера */
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--underline);
+    text-decoration-thickness: .2em;
+    text-underline-offset: .15em;
+    /* маркер (растущая подложка) */
+    background:
+      linear-gradient(90deg, var(--marker), var(--marker)) no-repeat 0 70% / 0% 1.05em;
+    transition: background-size .6s ease, color .15s ease;
+  }
+  .blank.filled.revealed{
+    background-size: 100% 1.05em; /* раскрыли маркером слово */
+  }
+
+  /* Вспомогательная подсказка-легенда */
+  .legend{
+    margin-top: 14px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  /* Адаптивные мелочи */
+  @media (max-width: 520px){
+    .blank{ max-width: 100%; }
+    .wrap{ padding: 14px; }
+    .card{ padding: 14px; }
+  }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <h1><span class="emoji">🧠</span> Задание: Вставь пропущенные слова</h1>
+    <p class="subtitle">Сначала появится текст с пропусками, затем ответы автоматически «впишутся» с подсветкой и подчёркиванием.</p>
+
+    <section class="card" id="task">
+      <p class="para">
+        В середине XIX века на территории Средней Азии существовало три самостоятельных государства:
+        <span class="blank" data-answer="Бухарский эмират"></span>,
+        <span class="blank" data-answer="Хивинское ханство"></span> и
+        <span class="blank" data-answer="Кокандское ханство"></span>.
+        Их политическое и экономическое положение было нестабильным, что стало одной из причин вторжения
+        <span class="blank" data-answer="Российской"></span> империи.
+      </p>
+
+      <p class="para">
+        Столицей Бухарского эмирата была
+        <span class="blank" data-answer="Бухара"></span>, которую называли «Бухоро-и-Шариф».
+        Эмират делился на <span class="blank" data-answer="27"></span> бекств, которыми управляли
+        <span class="blank" data-answer="беки"></span>, назначенные эмиром.
+        Важными городами эмирата были
+        <span class="blank" data-answer="Самарканд"></span>,
+        <span class="blank" data-answer="Шахрисабз"></span>,
+        <span class="blank" data-answer="Карши"></span>.
+      </p>
+
+      <p class="para">
+        В Хивинском ханстве власть принадлежала
+        <span class="blank" data-answer="Кунградской"></span> династии.
+        Столицей был город <span class="blank" data-answer="Хива"></span>.
+        Ханство делилось на <span class="blank" data-answer="18"></span> бекств и 2 наместничества.
+        Среди главных должностных лиц — <span class="blank" data-answer="миршаббоши"></span> (безопасность),
+        <span class="blank" data-answer="есаулбоши"></span> (армия),
+        <span class="blank" data-answer="мираббоши"></span> (орошение).
+      </p>
+
+      <p class="para">
+        Кокандским ханством правила династия
+        <span class="blank" data-answer="Минг"></span>.
+        Высшей военной должностью был <span class="blank" data-answer="амирлашкара"></span>.
+        В ханстве действовала судебная система на основе
+        <span class="blank" data-answer="шариатского"></span> права, в ней участвовали
+        <span class="blank" data-answer="казикалян"></span> и
+        <span class="blank" data-answer="кади"></span>.
+      </p>
+
+      <p class="para">
+        Население ханств было многонациональным. В Бухарском эмирате проживало около
+        <span class="blank" data-answer="2 миллиона"></span> человек. Среди них были узбеки, таджики, туркмены,
+        <span class="blank" data-answer="каракалпаки"></span> и
+        <span class="blank" data-answer="казахи"></span>.
+      </p>
+
+      <p class="para">
+        Во второй половине XIX века в регионе усилилось
+        <span class="blank" data-answer="геополитическое"></span> соперничество между
+        <span class="blank" data-answer="Британской"></span> и
+        <span class="blank" data-answer="Российской"></span> империями.
+        Это противостояние получило название «<span class="blank" data-answer="Большая игра"></span>».
+      </p>
+
+      <div class="controls">
+        <button id="replayBtn" title="Запустить всё заново">🔁 Повторить анимацию</button>
+        <button id="skipBtn" title="Сразу показать ответы">⚡ Показать ответы</button>
+      </div>
+      <div class="legend">Подсветка — это «маркер», который «проходит» по ответу. Подчёркивание — зелёной линией.</div>
+    </section>
+  </main>
+
+<script>
+(function(){
+  const CONTAINER = document.getElementById('task');
+  const PARAS = Array.from(CONTAINER.querySelectorAll('.para'));
+  const BLANKS = () => Array.from(CONTAINER.querySelectorAll('.blank'));
+
+  const delay = (ms) => new Promise(res => setTimeout(res, ms));
+
+  function resetAll(){
+    // вернуть абзацы в начальное состояние
+    PARAS.forEach(p => p.classList.remove('show'));
+    // сбросить каждую «дырку» в «пустоту»
+    BLANKS().forEach(b => {
+      b.classList.remove('filled', 'revealed');
+      b.textContent = ''; // убираем предыдущий ответ (если был)
+    });
+  }
+
+  // показываем «пустые» места снова как подчёркнутые «__________»
+  // трюк: оставляем span пустым — линию рисует ::after в CSS
+
+  async function playSequence(){
+    resetAll();
+
+    // 1) Плавное появление абзацев, по очереди
+    for (let i=0; i<PARAS.length; i++){
+      await delay(180);               // ступенчатая подача
+      PARAS[i].classList.add('show');
+    }
+
+    // 2) Подождём чуть-чуть, чтобы «пропуски» были видны
+    await delay(600);
+
+    // 3) Заполняем ответы ОДИН ЗА ДРУГИМ
+    const blanks = BLANKS();
+    for (let i=0; i<blanks.length; i++){
+      const el = blanks[i];
+      const answer = el.getAttribute('data-answer') || '';
+      // включаем стили «filled», вписываем ответ
+      el.classList.add('filled');
+      el.textContent = answer;
+      // даём CSS-анимации «маркера» время запуститься
+      // и затем отмечаем как «revealed», чтобы расширить фон
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => el.classList.add('revealed'));
+      });
+      // задержка между ответами
+      await delay(420);
+    }
+  }
+
+  // «Показать ответы» сразу — без ступенчатости
+  function skipToAnswers(){
+    // гарантируем, что текст виден
+    PARAS.forEach(p => p.classList.add('show'));
+    BLANKS().forEach(el => {
+      const answer = el.getAttribute('data-answer') || '';
+      el.classList.add('filled', 'revealed');
+      el.textContent = answer;
+    });
+  }
+
+  // Кнопки
+  document.getElementById('replayBtn').addEventListener('click', playSequence);
+  document.getElementById('skipBtn').addEventListener('click', skipToAnswers);
+
+  // Автозапуск при загрузке
+  window.addEventListener('load', playSequence, { once:true });
+})();
+</script>
+</body>
+</html>
+
